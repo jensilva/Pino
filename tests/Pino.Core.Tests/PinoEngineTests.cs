@@ -164,4 +164,16 @@ public sealed class PinoEngineTests : IDisposable
 
         Assert.Equal(Icon("a", 10, 10), _icons.Icons[0]);
     }
+
+    [Fact]
+    public void ToggleLock_SaveFails_FlashesErrorAndDoesNotLock()
+    {
+        Directory.CreateDirectory(Path.Combine(_dir, "layout.json")); // impede gravar o arquivo
+        var e = NewEngine();
+
+        e.ToggleLock();
+
+        Assert.Equal(GuardianStatus.FirstRun, e.Status);
+        Assert.Equal("Não consegui gravar", _flashes[^1]);
+    }
 }

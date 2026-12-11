@@ -139,6 +139,6 @@ internal sealed class ShellDesktopIcons : IDesktopIcons
         if (hr < 0) Marshal.ThrowExceptionForHR(hr);
     }
 
-    private static bool IsStale(Exception ex) =>
-        ex is COMException or InvalidComObjectException or InvalidCastException or NullReferenceException;
+    // Qualquer falha de COM/Explorer (inclusive HRESULTs mapeados para outras exceções) = view inválida.
+    private static bool IsStale(Exception ex) => ex is not OutOfMemoryException;
 }

@@ -11,6 +11,7 @@ internal sealed class PinoController : IDisposable
     private readonly PinoEngine _engine;
     private readonly GlassButtonWindow _ui;
     private readonly SystemEvents _events;
+    private DiagnosticLog? _log;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(2) };
 
     public PinoController(PinoEngine engine, GlassButtonWindow ui, SystemEvents events, Action exit, DiagnosticLog? log)
@@ -22,16 +23,17 @@ internal sealed class PinoController : IDisposable
         _engine.StatusChanged += (status, savedAt) => _ui.Show(status, savedAt);
         _engine.Flash += _ui.Flash;
         _ui.HistoryProvider = _engine.History;
-        _ui.ToggleLockRequested += _engine.ToggleLock;
-        _ui.RestoreNowRequested += _engine.RestoreNow;
-        _ui.HistoryRequested += _engine.UseHistory;
+        _ui.ToggleLockRequested += () => Safe(_engine.ToggleLock);
+        _ui.RestoreNowRequested += () => Safe(_engine.RestoreNow);
+        _ui.HistoryRequested += i => Safe(() => _engine.UseHistory(i));
         _ui.ExitRequested += exit;
         _events.Changed += kind =>
         {
             log?.Write("evento", kind);
-            _engine.Tick();
+            Safe(_engine.Tick);
         };
-        _timer.Tick += (_, _) => _engine.Tick();
+        _timer.Tick += (_, _) => Safe(_engine.Tick);
+        _log = log;
     }
 
     public void Start()
@@ -39,6 +41,13 @@ internal sealed class PinoController : IDisposable
         _engine.Start();
         _engine.Tick();
         _timer.Start();
+    }
+
+    /// <summary>App em segundo plano: uma falha vira linha de log, nunca um fechamento silencioso.</summary>
+    private void Safe(Action action)
+    {
+        try { action(); }
+        catch (Exception ex) { ErrorLog.Write(ex); _log?.Write("erro", ex.Message); }
     }
 
     public void Dispose()

@@ -6,7 +6,7 @@ using System.Windows.Interop;
 namespace Pino.App.Ui;
 
 /// <summary>
-/// Mantém a janela no nível da área de trabalho: atrás de todas as janelas, fora da barra
+/// Mantém a janela no nível da área de trabalho: logo acima dela e atrás de todas as outras janelas, fora da barra
 /// de tarefas e do Alt+Tab. Quando a própria área de trabalho ganha foco (ex.: Win+D),
 /// sobe para continuar visível.
 /// </summary>
@@ -58,16 +58,38 @@ internal sealed class DesktopLevelWindow
             SendToBottom();
     }
 
-    private void SendToBottom() =>
-        SetWindowPos(_hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    private void SendToBottom()
+    {
+        var after = SlotAboveDesktop();
+        if (after != _hwnd)
+            SetWindowPos(_hwnd, after, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+
+    /// <summary>
+    /// Janela logo acima da janela que hospeda os ícones (Progman ou WorkerW com SHELLDLL_DefView).
+    /// Ficar ali (e não em HWND_BOTTOM) evita o botão sumir atrás da própria área de trabalho.
+    /// </summary>
+    private IntPtr SlotAboveDesktop()
+    {
+        var host = IntPtr.Zero;
+        EnumWindows((w, _) =>
+        {
+            if (FindWindowEx(w, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero) { host = w; return false; }
+            return true;
+        }, IntPtr.Zero);
+        if (host == IntPtr.Zero) return HWND_BOTTOM;
+        var prev = GetWindow(host, GW_HWNDPREV);
+        return prev == IntPtr.Zero ? HWND_TOP : prev;
+    }
 
     private IntPtr Hook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         if (msg == WM_WINDOWPOSCHANGING && !_desktopFocused)
         {
             var pos = Marshal.PtrToStructure<WINDOWPOS>(lParam);
-            pos.hwndInsertAfter = HWND_BOTTOM;
-            pos.flags &= ~SWP_NOZORDER;
+            var after = SlotAboveDesktop();
+            if (after == _hwnd) pos.flags |= SWP_NOZORDER;
+            else { pos.hwndInsertAfter = after; pos.flags &= ~SWP_NOZORDER; }
             Marshal.StructureToPtr(pos, lParam, false);
         }
         return IntPtr.Zero;
@@ -89,6 +111,12 @@ internal sealed class DesktopLevelWindow
         public int x, y, cx, cy;
         public uint flags;
     }
+
+    private const uint GW_HWNDPREV = 3;
+    private delegate bool EnumWindowsProc(IntPtr hwnd, IntPtr lParam);
+    [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc cb, IntPtr lParam);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string? title);
+    [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr hwnd, uint cmd);
 
     private delegate void WinEventDelegate(IntPtr hWinEventHook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint dwEventThread, uint dwmsEventTime);
 

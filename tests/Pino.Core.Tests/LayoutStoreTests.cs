@@ -86,4 +86,33 @@ public sealed class LayoutStoreTests : IDisposable
         new LayoutStore(_dir).SaveState(new AppState(true, true));
         Assert.Equal(new AppState(true, true), new LayoutStore(_dir).LoadState());
     }
+
+    [Fact]
+    public void LoadCurrent_JsonWithNullFields_TreatedAsCorrupt()
+    {
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(Path.Combine(_dir, "layout.json"), "{}");
+
+        Assert.Null(new LayoutStore(_dir).LoadCurrent());
+        Assert.True(File.Exists(Path.Combine(_dir, "layout.json.bak")));
+    }
+
+    [Fact]
+    public void History_CorruptEntry_IsSkipped_AndIndexesStayConsistent()
+    {
+        var store = new LayoutStore(_dir);
+        store.Save(Layout(T0, Icon("a", 1, 1)));
+        store.Save(Layout(T0.AddMinutes(1), Icon("a", 2, 2)));
+        store.Save(Layout(T0.AddMinutes(2), Icon("a", 3, 3)));
+        // history: [T0+1, T0]; corrompe o mais recente (T0+1)
+        var newest = Directory.GetFiles(Path.Combine(_dir, "history")).OrderByDescending(f => f).First();
+        File.WriteAllText(newest, "{lixo");
+
+        var history = store.History();
+        Assert.Single(history);
+        Assert.Equal(T0, history[0].SavedAt);
+
+        var promoted = store.PromoteFromHistory(0);
+        Assert.Equal(T0, promoted.SavedAt);
+    }
 }

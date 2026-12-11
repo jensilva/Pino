@@ -135,4 +135,25 @@ public class GuardianTests
         var d = Assert.IsType<Guardian.Restore>(At(g, 1, Normal, Saved));
         Assert.Equal(new[] { new IconMove("a", 300, 300) }, d.Moves);
     }
+
+    [Fact]
+    public void GaveUp_RearmsOnceAfterWindow_ThenStaysGivenUp()
+    {
+        var g = LockedGuardian();
+        double t = 0;
+        for (var i = 0; i < 4; i++) { At(g, t, Normal, Moved); At(g, t + 2, Normal, Moved); At(g, t + 3, Normal, Saved); t += 5; }
+        Assert.Equal(GuardianStatus.GaveUp, g.Status);
+
+        // passou a janela de 60 s: tenta mais uma rodada
+        At(g, 100, Normal, Moved);
+        Assert.IsType<Guardian.Restore>(At(g, 102, Normal, Moved));
+        Assert.Equal(GuardianStatus.Locked, g.Status);
+
+        t = 103;
+        At(g, t, Normal, Saved);
+        for (var i = 0; i < 3; i++) { At(g, t + 1, Normal, Moved); At(g, t + 3, Normal, Moved); At(g, t + 4, Normal, Saved); t += 5; }
+        Assert.Equal(GuardianStatus.GaveUp, g.Status);
+        Assert.IsType<Guardian.NoOp>(At(g, 400, Normal, Moved));
+        Assert.IsType<Guardian.NoOp>(At(g, 405, Normal, Moved));
+    }
 }

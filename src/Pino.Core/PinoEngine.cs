@@ -61,7 +61,8 @@ public sealed class PinoEngine
         if (_guardian.Status is GuardianStatus.Locked or GuardianStatus.WaitingDisplay or GuardianStatus.GaveUp)
         {
             _guardian.Unlock();
-            _store.SaveState(_store.LoadState() with { Locked = false });
+            try { _store.SaveState(_store.LoadState() with { Locked = false }); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _log?.Write("erro", ex.Message); }
             _log?.Write("destravou", "");
             Publish();
             return;
@@ -70,9 +71,20 @@ public sealed class PinoEngine
         var icons = _icons.Read();
         if (icons.Count == 0) return;
         _icons.DisableAutoArrange();
-        var layout = _guardian.Lock(_now(), _display.Current(), icons);
-        _store.Save(layout);
-        _store.SaveState(_store.LoadState() with { Locked = true });
+        var now = _now();
+        var display = _display.Current();
+        try
+        {
+            _store.Save(new SavedLayout(now, display, icons.ToList()));
+            _store.SaveState(_store.LoadState() with { Locked = true });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _log?.Write("erro", "gravar layout: " + ex.Message);
+            Flash?.Invoke("Não consegui gravar");
+            return;
+        }
+        _guardian.Lock(now, display, icons);
         _log?.Write("travou", $"{icons.Count} ícones");
         Flash?.Invoke("Gravado");
         Publish();
@@ -88,9 +100,19 @@ public sealed class PinoEngine
 
     public void UseHistory(int index)
     {
-        var layout = _store.PromoteFromHistory(index);
+        SavedLayout layout;
+        try
+        {
+            layout = _store.PromoteFromHistory(index);
+            _store.SaveState(_store.LoadState() with { Locked = true });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentOutOfRangeException)
+        {
+            _log?.Write("erro", "layout anterior: " + ex.Message);
+            Flash?.Invoke("Não consegui gravar");
+            return;
+        }
         _guardian.ReplaceLayout(layout);
-        _store.SaveState(_store.LoadState() with { Locked = true });
         _log?.Write("historico", $"voltou ao layout de {layout.SavedAt:O}");
         Tick();
     }

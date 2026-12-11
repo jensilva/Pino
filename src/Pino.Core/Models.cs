@@ -7,17 +7,17 @@ public sealed record MonitorInfo(string DeviceName, int Left, int Top, int Width
 
 public sealed record DisplayConfig(IReadOnlyList<MonitorInfo> Monitors)
 {
-    /// <summary>Mesmos monitores (por nome), com mesma posição, resolução e DPI. Ordem não importa.</summary>
+    /// <summary>
+    /// Mesmo conjunto de monitores, comparando posição, resolução, DPI e qual é o principal.
+    /// O nome (\\.\DISPLAYn) é ignorado porque o Windows pode renumerar depois de um hot-plug.
+    /// </summary>
     public bool Matches(DisplayConfig other)
     {
         if (Monitors.Count != other.Monitors.Count) return false;
+        static (int, int, int, int, int, bool) Key(MonitorInfo m) => (m.Left, m.Top, m.Width, m.Height, m.Dpi, m.IsPrimary);
+        var remaining = other.Monitors.Select(Key).ToList();
         foreach (var m in Monitors)
-        {
-            var o = other.Monitors.FirstOrDefault(x => x.DeviceName == m.DeviceName);
-            if (o is null) return false;
-            if (o.Left != m.Left || o.Top != m.Top || o.Width != m.Width || o.Height != m.Height || o.Dpi != m.Dpi)
-                return false;
-        }
+            if (!remaining.Remove(Key(m))) return false;
         return true;
     }
 }

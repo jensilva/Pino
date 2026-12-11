@@ -26,6 +26,7 @@ public sealed class Guardian
     private DateTimeOffset? _displayChangedAt;
     private readonly List<DateTimeOffset> _attempts = new();
     private bool _forced;
+    private bool _rearmed;
 
     public Guardian(TimeSpan settle, TimeSpan displayStable, int maxAttempts, TimeSpan attemptWindow)
     {
@@ -60,6 +61,7 @@ public sealed class Guardian
         _lastDisplay = display;
         _displayChangedAt = null;
         _forced = false;
+        _rearmed = false;
         return _layout;
     }
 
@@ -75,6 +77,7 @@ public sealed class Guardian
         Status = GuardianStatus.Locked;
         _attempts.Clear();
         _forced = true;
+        _rearmed = false;
     }
 
     /// <summary>"Restaurar agora": zera as tentativas e restaura sem esperar.</summary>
@@ -82,6 +85,7 @@ public sealed class Guardian
     {
         _attempts.Clear();
         _forced = true;
+        _rearmed = false;
         if (Status == GuardianStatus.GaveUp) Status = GuardianStatus.Locked;
     }
 
@@ -106,6 +110,7 @@ public sealed class Guardian
                 Status = GuardianStatus.Locked;
                 _attempts.Clear();
             }
+            _rearmed = false;
         }
 
         if (_layout is null || Status is GuardianStatus.FirstRun or GuardianStatus.Unlocked)
@@ -117,7 +122,14 @@ public sealed class Guardian
             return Nothing;
         }
         if (Status == GuardianStatus.WaitingDisplay) Status = GuardianStatus.Locked;
-        if (Status == GuardianStatus.GaveUp) return Nothing;
+        if (Status == GuardianStatus.GaveUp)
+        {
+            // Uma nova rodada de tentativas depois que a janela passa (ex.: boot demorado do G7).
+            if (_rearmed || _attempts.Count == 0 || now - _attempts.Max() <= _attemptWindow) return Nothing;
+            _rearmed = true;
+            _attempts.Clear();
+            Status = GuardianStatus.Locked;
+        }
 
         var forced = _forced;
         _forced = false;

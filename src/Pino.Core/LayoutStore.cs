@@ -22,7 +22,7 @@ public sealed class LayoutStore
     public SavedLayout? LoadCurrent()
     {
         if (!File.Exists(CurrentPath)) return null;
-        var layout = TryRead<SavedLayout>(CurrentPath);
+        var layout = ReadLayout(CurrentPath);
         if (layout is null)
             File.Move(CurrentPath, CurrentPath + ".bak", overwrite: true);
         return layout;
@@ -31,24 +31,39 @@ public sealed class LayoutStore
     /// <summary>Salva como atual; o atual anterior vai para o histórico.</summary>
     public void Save(SavedLayout layout)
     {
-        var previous = File.Exists(CurrentPath) ? TryRead<SavedLayout>(CurrentPath) : null;
+        var previous = File.Exists(CurrentPath) ? ReadLayout(CurrentPath) : null;
         if (previous is not null) PushHistory(previous);
         WriteAtomic(CurrentPath, layout);
     }
 
     /// <summary>Mais recente primeiro.</summary>
-    public IReadOnlyList<SavedLayout> History() =>
-        HistoryFiles().Select(TryRead<SavedLayout>).OfType<SavedLayout>().ToList();
+    public IReadOnlyList<SavedLayout> History() => ReadableHistory().Select(h => h.Layout).ToList();
 
+    /// <summary>O índice é o mesmo de <see cref="History"/> (versões ilegíveis ficam de fora nos dois).</summary>
     public SavedLayout PromoteFromHistory(int index)
     {
-        var files = HistoryFiles();
-        if (index < 0 || index >= files.Count) throw new ArgumentOutOfRangeException(nameof(index));
-        var chosen = TryRead<SavedLayout>(files[index])
-                     ?? throw new InvalidDataException("Versão do histórico ilegível.");
-        File.Delete(files[index]);
+        var entries = ReadableHistory();
+        if (index < 0 || index >= entries.Count) throw new ArgumentOutOfRangeException(nameof(index));
+        var (path, chosen) = entries[index];
+        File.Delete(path);
         Save(chosen);
         return chosen;
+    }
+
+    private List<(string Path, SavedLayout Layout)> ReadableHistory() =>
+        HistoryFiles()
+            .Select(f => (Path: f, Layout: ReadLayout(f)))
+            .Where(x => x.Layout is not null)
+            .Select(x => (x.Path, x.Layout!))
+            .ToList();
+
+    /// <summary>JSON válido mas incompleto (ex.: "{}") conta como corrompido.</summary>
+    private static SavedLayout? ReadLayout(string path)
+    {
+        var l = TryRead<SavedLayout>(path);
+        if (l?.Display?.Monitors is null || l.Icons is null) return null;
+        if (l.Icons.Any(i => i is null || i.Id is null) || l.Display.Monitors.Any(m => m is null)) return null;
+        return l;
     }
 
     public AppState LoadState() =>
@@ -78,6 +93,7 @@ public sealed class LayoutStore
         try { return JsonSerializer.Deserialize<T>(File.ReadAllText(path), Json); }
         catch (JsonException) { return null; }
         catch (IOException) { return null; }
+        catch (UnauthorizedAccessException) { return null; }
     }
 
     private void WriteAtomic<T>(string path, T value)

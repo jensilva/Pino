@@ -29,7 +29,7 @@ public sealed class DiagnosticLog
                     File.Move(_path, _path + ".old", overwrite: true);
                 File.AppendAllText(_path, line);
             }
-            catch (IOException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 // Log nunca derruba o app.
             }

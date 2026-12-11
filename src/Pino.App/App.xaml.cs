@@ -15,6 +15,8 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        DispatcherUnhandledException += (_, args) => { ErrorLog.Write(args.Exception); args.Handled = true; };
+        AppDomain.CurrentDomain.UnhandledException += (_, args) => { if (args.ExceptionObject is Exception ex) ErrorLog.Write(ex); };
         Directory.CreateDirectory(AppPaths.Folder);
 
         if (e.Args.Contains("--preview-ui"))
@@ -38,11 +40,12 @@ public partial class App : Application
             return;
         }
 
-        StartupRegistration.Ensure(AppPaths.ExePath);
+        try { StartupRegistration.Ensure(AppPaths.ExePath); } catch (Exception ex) { ErrorLog.Write(ex); }
         var store = new LayoutStore(AppPaths.Folder);
         var log = store.LoadState().DiagnosticLog ? new DiagnosticLog(AppPaths.DiagnosticLog) : null;
         var engine = new PinoEngine(new ShellDesktopIcons(), new Win32DisplayReader(), store, Guardian.Default(), log: log);
-        _controller = new PinoController(engine, new GlassButtonWindow(), new SystemEvents(), Shutdown, log);
+        var ui = new GlassButtonWindow();
+        _controller = new PinoController(engine, ui, new SystemEvents(), () => { ui.AllowClose = true; Shutdown(); }, log);
         _controller.Start();
     }
 

@@ -42,8 +42,12 @@ public partial class GlassButtonWindow : Window
             if (e.PropertyName == nameof(SystemParameters.WorkArea)) PlaceTopRight();
         };
         _flashTimer.Tick += (_, _) => { _flashTimer.Stop(); _flashing = false; Render(); };
+        Closing += (_, e) => e.Cancel = !AllowClose; // Alt+F4 não deixa o app sem botão
         Render();
     }
+
+    /// <summary>Só "Sair" (ou o fim do app) fecha a janela.</summary>
+    public bool AllowClose { get; set; }
 
     public void Show(GuardianStatus status, DateTimeOffset? savedAt)
     {
