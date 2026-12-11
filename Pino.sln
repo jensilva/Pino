@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{E9A474C0-D7BE-49CA-9B2F-B3E6D36A570E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Pino.Core", "src\Pino.Core\Pino.Core.csproj", "{B5B44BF2-0E12-44C3-A55D-150842D6584F}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{260097B3-4767-45D7-A4D6-017B3BD4463F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Pino.Core.Tests", "tests\Pino.Core.Tests\Pino.Core.Tests.csproj", "{10D2373F-1B45-4F64-A322-6CB232B407F5}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B5B44BF2-0E12-44C3-A55D-150842D6584F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B5B44BF2-0E12-44C3-A55D-150842D6584F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B5B44BF2-0E12-44C3-A55D-150842D6584F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B5B44BF2-0E12-44C3-A55D-150842D6584F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{10D2373F-1B45-4F64-A322-6CB232B407F5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{10D2373F-1B45-4F64-A322-6CB232B407F5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{10D2373F-1B45-4F64-A322-6CB232B407F5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{10D2373F-1B45-4F64-A322-6CB232B407F5}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{B5B44BF2-0E12-44C3-A55D-150842D6584F} = {E9A474C0-D7BE-49CA-9B2F-B3E6D36A570E}
+		{10D2373F-1B45-4F64-A322-6CB232B407F5} = {260097B3-4767-45D7-A4D6-017B3BD4463F}
+	EndGlobalSection
+EndGlobal
