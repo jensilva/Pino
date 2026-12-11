@@ -2,6 +2,7 @@ using System.Windows;
 using Pino.App.Diagnostics;
 using Pino.App.Platform;
 using Pino.App.Shell;
+using Pino.App.Ui;
 using Pino.Core;
 
 namespace Pino.App;
@@ -9,11 +10,24 @@ namespace Pino.App;
 public partial class App : Application
 {
     private SystemEvents? _events;
+    private PinoController? _controller;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         Directory.CreateDirectory(AppPaths.Folder);
+
+        if (e.Args.Contains("--preview-ui"))
+        {
+            UiPreview.Run(Shutdown);
+            return;
+        }
+
+        if (!SingleInstance.TryAcquire(@"Local\Pino"))
+        {
+            Shutdown();
+            return;
+        }
 
         if (e.Args.Contains("--diagnostico"))
         {
@@ -24,17 +38,17 @@ public partial class App : Application
             return;
         }
 
-        if (e.Args.Contains("--preview-ui"))
-        {
-            Ui.UiPreview.Run(Shutdown);
-            return;
-        }
-
-        Shutdown();
+        StartupRegistration.Ensure(AppPaths.ExePath);
+        var store = new LayoutStore(AppPaths.Folder);
+        var log = store.LoadState().DiagnosticLog ? new DiagnosticLog(AppPaths.DiagnosticLog) : null;
+        var engine = new PinoEngine(new ShellDesktopIcons(), new Win32DisplayReader(), store, Guardian.Default(), log: log);
+        _controller = new PinoController(engine, new GlassButtonWindow(), new SystemEvents(), Shutdown, log);
+        _controller.Start();
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _controller?.Dispose();
         _events?.Dispose();
         base.OnExit(e);
     }

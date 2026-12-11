@@ -1,0 +1,167 @@
+using Pino.Core;
+using static Pino.Core.Tests.TestData;
+
+namespace Pino.Core.Tests;
+
+public sealed class PinoEngineTests : IDisposable
+{
+    private sealed class FakeIcons : IDesktopIcons
+    {
+        public List<IconPosition> Icons = new();
+        public List<IconMove> Applied = new();
+        public int AutoArrangeOff;
+        public IReadOnlyList<IconPosition> Read() => Icons.ToList();
+        public void Apply(IReadOnlyList<IconMove> moves)
+        {
+            Applied.AddRange(moves);
+            foreach (var m in moves)
+            {
+                var i = Icons.FindIndex(x => x.Id == m.Id);
+                Icons[i] = Icons[i] with { X = m.X, Y = m.Y };
+            }
+        }
+        public void DisableAutoArrange() => AutoArrangeOff++;
+    }
+
+    private sealed class FakeDisplay : IDisplayReader
+    {
+        public DisplayConfig Config = Normal;
+        public DisplayConfig Current() => Config;
+    }
+
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "pino-engine-" + Guid.NewGuid().ToString("N"));
+    private readonly FakeIcons _icons = new() { Icons = { Icon("a", 10, 10), Icon("b", 20, 20) } };
+    private readonly FakeDisplay _display = new();
+    private DateTimeOffset _now = new(2026, 12, 11, 10, 0, 0, TimeSpan.Zero);
+    private readonly List<string> _flashes = new();
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_dir)) Directory.Delete(_dir, true);
+    }
+
+    private PinoEngine NewEngine()
+    {
+        var e = new PinoEngine(_icons, _display, new LayoutStore(_dir), Guardian.Default(), () => _now);
+        e.Flash += _flashes.Add;
+        e.Start();
+        return e;
+    }
+
+    private void Wait(double seconds) => _now = _now.AddSeconds(seconds);
+
+    [Fact]
+    public void Start_NoLayout_IsFirstRun()
+    {
+        Assert.Equal(GuardianStatus.FirstRun, NewEngine().Status);
+    }
+
+    [Fact]
+    public void ToggleLock_FromFirstRun_SavesLocksAndFlashesGravado()
+    {
+        var e = NewEngine();
+        e.ToggleLock();
+
+        Assert.Equal(GuardianStatus.Locked, e.Status);
+        Assert.Equal(1, _icons.AutoArrangeOff);
+        Assert.Equal(new[] { "Gravado" }, _flashes);
+        Assert.Equal(2, new LayoutStore(_dir).LoadCurrent()!.Icons.Count);
+        Assert.True(new LayoutStore(_dir).LoadState().Locked);
+    }
+
+    [Fact]
+    public void ToggleLock_WhenLocked_UnlocksAndPersists()
+    {
+        var e = NewEngine();
+        e.ToggleLock();
+        e.ToggleLock();
+
+        Assert.Equal(GuardianStatus.Unlocked, e.Status);
+        Assert.False(new LayoutStore(_dir).LoadState().Locked);
+    }
+
+    [Fact]
+    public void ToggleLock_DesktopUnavailable_DoesNotLock()
+    {
+        _icons.Icons.Clear();
+        var e = NewEngine();
+        e.ToggleLock();
+        Assert.Equal(GuardianStatus.FirstRun, e.Status);
+        Assert.Null(new LayoutStore(_dir).LoadCurrent());
+    }
+
+    [Fact]
+    public void Tick_Locked_MovedIcon_AppliesAndFlashesRestaurado()
+    {
+        var e = NewEngine();
+        e.ToggleLock();
+        _icons.Icons[0] = Icon("a", 700, 700);
+
+        e.Tick();
+        Wait(2);
+        e.Tick();
+
+        Assert.Equal(new[] { new IconMove("a", 10, 10) }, _icons.Applied);
+        Assert.Equal(Icon("a", 10, 10), _icons.Icons[0]);
+        Assert.Equal("Restaurado", _flashes[^1]);
+    }
+
+    [Fact]
+    public void Tick_DesktopUnavailable_DoesNothing()
+    {
+        var e = NewEngine();
+        e.ToggleLock();
+        var saved = _icons.Icons.ToList();
+        _icons.Icons.Clear();
+
+        e.Tick();
+        Wait(5);
+        e.Tick();
+
+        Assert.Empty(_icons.Applied);
+        _icons.Icons.AddRange(saved);
+    }
+
+    [Fact]
+    public void Start_AfterRestart_KeepsLockedAndRestores()
+    {
+        NewEngine().ToggleLock();
+        _icons.Icons[1] = Icon("b", 2000, 900);
+
+        var e = NewEngine();
+        Assert.Equal(GuardianStatus.Locked, e.Status);
+        e.Tick();
+        Wait(2);
+        e.Tick();
+
+        Assert.Equal(Icon("b", 20, 20), _icons.Icons[1]);
+    }
+
+    [Fact]
+    public void UseHistory_RestoresOlderLayoutRightAway()
+    {
+        var e = NewEngine();
+        e.ToggleLock();                       // layout 1: a(10,10)
+        e.ToggleLock();                       // destrava
+        _icons.Icons[0] = Icon("a", 400, 400);
+        Wait(60);
+        e.ToggleLock();                       // layout 2: a(400,400)
+
+        e.UseHistory(0);                      // volta ao layout 1
+
+        Assert.Equal(GuardianStatus.Locked, e.Status);
+        Assert.Equal(Icon("a", 10, 10), _icons.Icons[0]);
+    }
+
+    [Fact]
+    public void RestoreNow_AppliesImmediately()
+    {
+        var e = NewEngine();
+        e.ToggleLock();
+        _icons.Icons[0] = Icon("a", 700, 700);
+
+        e.RestoreNow();
+
+        Assert.Equal(Icon("a", 10, 10), _icons.Icons[0]);
+    }
+}
