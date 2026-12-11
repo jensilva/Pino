@@ -98,7 +98,7 @@ public partial class GlassButtonWindow : Window
     private void PlaceTopRight()
     {
         var wa = SystemParameters.WorkArea; // monitor principal, em DIPs
-        var margin = (Thickness)((FrameworkElement)Content).Margin;
+        var margin = ((FrameworkElement)base.Content).Margin;
         Left = wa.Right - ActualWidth + margin.Right - EdgeRight;
         Top = wa.Top - margin.Top + EdgeTop;
     }

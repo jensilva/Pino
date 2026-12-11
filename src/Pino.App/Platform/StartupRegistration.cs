@@ -14,4 +14,10 @@ internal static class StartupRegistration
         using var key = Registry.CurrentUser.CreateSubKey(RunKey);
         if (key.GetValue(Name) as string != value) key.SetValue(Name, value);
     }
+
+    public static void Remove()
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
+        key?.DeleteValue(Name, throwOnMissingValue: false);
+    }
 }

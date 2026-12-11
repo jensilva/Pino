@@ -31,7 +31,7 @@
             <Border CornerRadius="20" BorderThickness="1" BorderBrush="{StaticResource GlassRim}" />
             <Border CornerRadius="21" Margin="-1" BorderThickness="1" BorderBrush="{StaticResource GlassRing}" />
 
-            <StackPanel x:Name="Content" Orientation="Horizontal" Margin="17,0,15,0" VerticalAlignment="Center">
+            <StackPanel x:Name="ContentRow" Orientation="Horizontal" Margin="17,0,15,0" VerticalAlignment="Center">
                 <ContentControl x:Name="IconHost" VerticalAlignment="Center" Margin="0,0,8,0" />
                 <TextBlock x:Name="Label" VerticalAlignment="Center"
                            FontFamily="{StaticResource GlassFont}" FontWeight="SemiBold" FontSize="15"
