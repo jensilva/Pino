@@ -24,6 +24,12 @@ public partial class App : Application
             return;
         }
 
+        if (e.Args.Contains("--preview-ui"))
+        {
+            Ui.UiPreview.Run(Shutdown);
+            return;
+        }
+
         Shutdown();
     }
 
