@@ -6,12 +6,16 @@ namespace Pino.App.Shell;
 
 /// <summary>
 /// Lê e posiciona os ícones da área de trabalho pela interface oficial do Explorer
-/// (IShellWindows → IShellBrowser → IFolderView2). Precisa rodar numa thread STA.
+/// (IShellWindows → IShellBrowser → IFolderView; IFolderView2 só para desligar o auto-organizar). Precisa rodar numa thread STA.
 /// Se o Explorer reiniciar, a view é descartada e reaberta na próxima chamada.
 /// </summary>
 internal sealed class ShellDesktopIcons : IDesktopIcons
 {
-    private IFolderView2? _view;
+    // IFolderView (e não IFolderView2) para ler/posicionar: é a interface que o Explorer
+    // atende entre processos; a v2 pode responder E_NOINTERFACE (0x80004002).
+    private IFolderView? _view;
+    private object? _viewObj;
+    private string _stage = "";
     private IShellFolder? _folder;
     private readonly DiagnosticLog? _log;
     private string? _lastError;
@@ -21,7 +25,8 @@ internal sealed class ShellDesktopIcons : IDesktopIcons
     /// <summary>Registra a falha (sem repetir a mesma mensagem a cada 2 s) e descarta a view.</summary>
     private void Fail(string stage, Exception ex)
     {
-        var msg = $"{stage}: {ex.GetType().Name} 0x{ex.HResult:X8} {ex.Message}";
+        var at = _stage.Length > 0 ? $" em {_stage}" : "";
+        var msg = $"{stage}{at}: {ex.GetType().Name} 0x{ex.HResult:X8} {ex.Message}";
         if (msg != _lastError) _log?.Write("erro-com", msg);
         _lastError = msg;
         Reset();
@@ -84,7 +89,9 @@ internal sealed class ShellDesktopIcons : IDesktopIcons
     {
         try
         {
-            if (EnsureView()) _view!.SetCurrentFolderFlags(ShellConst.FWF_AUTOARRANGE, 0);
+            if (!EnsureView()) return;
+            if (_viewObj is IFolderView2 v2) v2.SetCurrentFolderFlags(ShellConst.FWF_AUTOARRANGE, 0);
+            else _log?.Write("aviso", "IFolderView2 indisponível; 'organizar automaticamente' não foi desligado");
         }
         catch (Exception ex) when (IsStale(ex))
         {
@@ -123,8 +130,10 @@ internal sealed class ShellDesktopIcons : IDesktopIcons
     {
         if (_view is not null && _folder is not null) return true;
 
+        _stage = "ShellWindows";
         var type = Type.GetTypeFromCLSID(ShellConst.CLSID_ShellWindows, throwOnError: true)!;
         var windows = (IShellWindows)Activator.CreateInstance(type)!;
+        _stage = "FindWindowSW";
         object loc = ShellConst.CSIDL_DESKTOP;
         object root = null!; // VT_EMPTY, como no exemplo oficial em C++
         var found = windows.FindWindowSW(ref loc, ref root, ShellConst.SWC_DESKTOP, out _, ShellConst.SWFO_NEEDDISPATCH, out var disp);
@@ -138,15 +147,27 @@ internal sealed class ShellDesktopIcons : IDesktopIcons
 
         var sid = ShellConst.SID_STopLevelBrowser;
         var iid = ShellConst.IID_IShellBrowser;
-        Check(((IServiceProvider)disp).QueryService(ref sid, ref iid, out var browserObj));
-        Check(((IShellBrowser)browserObj).QueryActiveShellView(out var viewObj));
-        var view = (IFolderView2)viewObj;
+        _stage = "IServiceProvider";
+        var sp = (IServiceProvider)disp;
+        _stage = "QueryService";
+        Check(sp.QueryService(ref sid, ref iid, out var browserObj));
+        _stage = "IShellBrowser";
+        var browser = (IShellBrowser)browserObj;
+        _stage = "QueryActiveShellView";
+        Check(browser.QueryActiveShellView(out var viewObj));
+        _stage = "IFolderView";
+        var view = (IFolderView)viewObj;
 
+        _stage = "GetFolder";
         var iidFolder = ShellConst.IID_IShellFolder;
         Check(view.GetFolder(ref iidFolder, out var folderObj));
+        _stage = "IShellFolder";
+        var folder = (IShellFolder)folderObj;
 
         _view = view;
-        _folder = (IShellFolder)folderObj;
+        _viewObj = viewObj;
+        _folder = folder;
+        _stage = "";
         _lastError = null;
         _log?.Write("com", "área de trabalho conectada");
         return true;
@@ -155,6 +176,7 @@ internal sealed class ShellDesktopIcons : IDesktopIcons
     private void Reset()
     {
         _view = null;
+        _viewObj = null;
         _folder = null;
     }
 

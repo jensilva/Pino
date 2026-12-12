@@ -86,6 +86,29 @@ internal interface IShellFolder
     int GetDisplayNameOf(IntPtr pidl, uint uFlags, out STRRET pName);
 }
 
+[ComImport, Guid("cde725b0-ccc9-4519-917e-325d72fab4ce"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface IFolderView
+{
+    void _GetCurrentViewMode();
+    void _SetCurrentViewMode();
+    [PreserveSig] int GetFolder(ref Guid riid, [MarshalAs(UnmanagedType.IUnknown)] out object ppv);
+    [PreserveSig] int Item(int iItemIndex, out IntPtr ppidl);
+    [PreserveSig] int ItemCount(uint uFlags, out int pcItems);
+    void _Items();
+    void _GetSelectionMarkedItem();
+    void _GetFocusedItem();
+    [PreserveSig] int GetItemPosition(IntPtr pidl, out POINT ppt);
+    void _GetSpacing();
+    void _GetDefaultSpacing();
+    void _GetAutoArrange();
+    void _SelectItem();
+    [PreserveSig] int SelectAndPositionItems(
+        uint cidl,
+        [MarshalAs(UnmanagedType.LPArray)] IntPtr[] apidl,
+        [MarshalAs(UnmanagedType.LPArray)] POINT[] apt,
+        uint dwFlags);
+}
+
 [ComImport, Guid("1af3a467-214f-4298-908e-06b03e0b39f9"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 internal interface IFolderView2
 {
