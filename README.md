@@ -85,3 +85,7 @@ tools/pack.sh 1.0.0         # gera Releases/Pino-win-Setup.exe com Velopack (dot
 | `src/Pino.App` | Acesso aos ícones pelo COM do Explorer (`IFolderView2`), eventos do Windows e o botão outline arco-íris. |
 | `tests/` | Testes xUnit do Core. |
 | `docs/superpowers/` | Design e plano de implementação. |
+
+## Créditos
+
+Pino foi idealizado e testado por [@jensilva](https://github.com/jensilva), com código escrito com a ajuda do Claude.
