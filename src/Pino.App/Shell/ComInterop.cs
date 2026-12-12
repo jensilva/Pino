@@ -43,7 +43,7 @@ internal interface IShellWindows
         [MarshalAs(UnmanagedType.IDispatch)] out object ppdispOut);
 }
 
-[ComImport, Guid("6D5140C1-7436-11CE-8034-00AA0060F5AE"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+[ComImport, Guid("6D5140C1-7436-11CE-8034-00AA006009FA"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 internal interface IServiceProvider
 {
     [PreserveSig]
