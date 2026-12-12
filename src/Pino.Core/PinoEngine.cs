@@ -14,6 +14,8 @@ public sealed class PinoEngine
     private readonly DiagnosticLog? _log;
     private GuardianStatus? _lastStatus;
     private DateTimeOffset? _lastSavedAt;
+    private IReadOnlyList<IconPosition>? _lastIcons;
+    private int _emptyReads;
 
     public event Action<GuardianStatus, DateTimeOffset?>? StatusChanged;
     public event Action<string>? Flash;
@@ -44,7 +46,19 @@ public sealed class PinoEngine
     public void Tick()
     {
         var icons = _icons.Read();
-        if (icons.Count == 0) return; // área de trabalho indisponível (Explorer reiniciando)
+        if (icons.Count == 0)
+        {
+            // área de trabalho indisponível (Explorer reiniciando) — registra só a primeira vez seguida
+            if (_emptyReads++ == 0) _log?.Write("icones", "nenhum ícone lido");
+            return;
+        }
+        _emptyReads = 0;
+        if (_log is not null)
+        {
+            if (_lastIcons is null) _log.Write("icones", $"{icons.Count} ícones lidos");
+            else foreach (var line in DiagnosticLog.DescribeChanges(_lastIcons, icons)) _log.Write("mudou", line);
+        }
+        _lastIcons = icons;
 
         var decision = _guardian.Evaluate(_now(), _display.Current(), icons);
         if (decision is Guardian.Restore restore)
@@ -69,7 +83,12 @@ public sealed class PinoEngine
         }
 
         var icons = _icons.Read();
-        if (icons.Count == 0) return;
+        if (icons.Count == 0)
+        {
+            _log?.Write("erro", "travar: nenhum ícone lido");
+            Flash?.Invoke("Não consegui ler os ícones");
+            return;
+        }
         _icons.DisableAutoArrange();
         var now = _now();
         var display = _display.Current();

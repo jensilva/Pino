@@ -5,50 +5,39 @@
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ShowInTaskbar="False" ResizeMode="NoResize" Topmost="False"
         SizeToContent="WidthAndHeight" ShowActivated="False"
-        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
-    <!-- Margem para a sombra não ser cortada. -->
-    <StackPanel Margin="22,14,22,30">
-        <Grid x:Name="Pill" Height="40" Cursor="Hand" RenderTransformOrigin="0.5,0.5"
-              HorizontalAlignment="Right" Opacity="0.55"
+        UseLayoutRounding="True">
+    <StackPanel Margin="16,12,16,16">
+        <Grid x:Name="Pill" Height="36" Cursor="Hand" RenderTransformOrigin="0.5,0.5"
+              HorizontalAlignment="Right" Opacity="0.7"
               MouseEnter="Pill_MouseEnter" MouseLeave="Pill_MouseLeave"
               MouseLeftButtonDown="Pill_MouseDown" MouseLeftButtonUp="Pill_MouseUp">
             <Grid.RenderTransform>
                 <ScaleTransform x:Name="PillScale" ScaleX="1" ScaleY="1" />
             </Grid.RenderTransform>
 
-            <!-- Sombra externa (0 10 28 rgba(0,0,0,.38)) -->
-            <Border CornerRadius="20" Background="#01000000">
+            <!-- Brilho arco-íris suave por trás da borda (acende no hover). -->
+            <Border x:Name="Glow" CornerRadius="18" BorderThickness="2" BorderBrush="{StaticResource Rainbow}" Opacity="0">
                 <Border.Effect>
-                    <DropShadowEffect BlurRadius="28" ShadowDepth="10" Direction="270" Opacity="0.38" Color="Black" />
+                    <BlurEffect Radius="8" />
                 </Border.Effect>
             </Border>
-            <Border CornerRadius="20" Background="{StaticResource GlassBase}" />
-            <Border x:Name="Fill" CornerRadius="20" Background="{StaticResource GlassFill}" />
-            <Border x:Name="GreenTint" CornerRadius="20" Background="{StaticResource GlassFillGreen}" Opacity="0" />
-            <Border CornerRadius="20" Background="{StaticResource GlassInnerGlow}" />
-            <Border CornerRadius="20" Margin="1" Background="{StaticResource GlassSheenTop}" />
-            <Border CornerRadius="20" Margin="1" Background="{StaticResource GlassSheenBottom}" />
-            <Border CornerRadius="20" BorderThickness="1" BorderBrush="{StaticResource GlassRim}" />
-            <Border CornerRadius="21" Margin="-1" BorderThickness="1" BorderBrush="{StaticResource GlassRing}" />
+            <Border x:Name="Outline" CornerRadius="18" BorderThickness="1.6"
+                    BorderBrush="{StaticResource Rainbow}" Background="{StaticResource OutlineFill}" />
 
-            <StackPanel x:Name="ContentRow" Orientation="Horizontal" Margin="17,0,15,0" VerticalAlignment="Center">
-                <ContentControl x:Name="IconHost" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <StackPanel Orientation="Horizontal" Margin="12,0,13,0" VerticalAlignment="Center">
+                <ContentControl x:Name="LogoHost" VerticalAlignment="Center" Margin="0,0,7,0" />
+                <ContentControl x:Name="IconHost" VerticalAlignment="Center" Margin="0,0,6,0" />
                 <TextBlock x:Name="Label" VerticalAlignment="Center"
-                           FontFamily="{StaticResource GlassFont}" FontWeight="SemiBold" FontSize="15"
-                           Foreground="{StaticResource GlassText}" Text="Travado">
-                    <TextBlock.Effect>
-                        <DropShadowEffect x:Name="LabelGlow" BlurRadius="14" ShadowDepth="0" Color="#4ADE80" Opacity="0" />
-                    </TextBlock.Effect>
-                </TextBlock>
+                           FontFamily="{StaticResource UiFont}" FontWeight="SemiBold" FontSize="14"
+                           Foreground="{StaticResource UiText}" Text="Travar" />
                 <ContentControl x:Name="ChevronHost" VerticalAlignment="Center" Margin="6,1,0,0" />
             </StackPanel>
         </Grid>
 
-        <TextBlock x:Name="Caption" HorizontalAlignment="Right" Margin="0,7,10,0" Opacity="0"
-                   FontFamily="{StaticResource GlassFont}" FontSize="11.5" Foreground="#B3FFFFFF" />
+        <TextBlock x:Name="Caption" HorizontalAlignment="Right" Margin="0,6,8,0" Opacity="0"
+                   FontFamily="{StaticResource UiFont}" FontSize="11.5" Foreground="{StaticResource UiTextDim}" />
 
-        <Popup x:Name="Menu" PlacementTarget="{Binding ElementName=Pill}" Placement="Bottom"
-               AllowsTransparency="True" StaysOpen="False" PopupAnimation="Fade"
-               HorizontalOffset="0" VerticalOffset="8" Closed="Menu_Closed" />
+        <Popup x:Name="Menu" PlacementTarget="{Binding ElementName=Pill}"
+               AllowsTransparency="True" StaysOpen="False" PopupAnimation="Fade" Closed="Menu_Closed" />
     </StackPanel>
 </Window>

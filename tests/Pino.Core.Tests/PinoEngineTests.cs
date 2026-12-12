@@ -81,13 +81,28 @@ public sealed class PinoEngineTests : IDisposable
     }
 
     [Fact]
-    public void ToggleLock_DesktopUnavailable_DoesNotLock()
+    public void ToggleLock_DesktopUnavailable_DoesNotLock_AndSaysSo()
     {
         _icons.Icons.Clear();
         var e = NewEngine();
         e.ToggleLock();
         Assert.Equal(GuardianStatus.FirstRun, e.Status);
         Assert.Null(new LayoutStore(_dir).LoadCurrent());
+        Assert.Equal("Não consegui ler os ícones", _flashes[^1]);
+    }
+
+    [Fact]
+    public void Tick_LogsIconChanges()
+    {
+        var logPath = Path.Combine(_dir, "diag.log");
+        var e = new PinoEngine(_icons, _display, new LayoutStore(_dir), Guardian.Default(), () => _now, new DiagnosticLog(logPath));
+        e.Start();
+        e.Tick();
+        _icons.Icons[0] = Icon("a", 500, 500);
+        e.Tick();
+
+        var text = File.ReadAllText(logPath);
+        Assert.Contains("a: (10,10) -> (500,500)", text);
     }
 
     [Fact]

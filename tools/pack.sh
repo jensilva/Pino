@@ -7,5 +7,5 @@ version="${1:-$(grep -oP '(?<=<Version>)[^<]+' src/Pino.App/Pino.App.csproj)}"
 rm -rf publish Releases
 dotnet publish src/Pino.App -c Release -o publish -p:Version="$version"
 vpk "[win]" pack --packId Pino --packVersion "$version" --packDir publish --mainExe Pino.exe \
-  --icon src/Pino.App/Assets/pino.ico --packTitle Pino --packAuthors "Pino" --outputDir Releases
+  --icon src/Pino.App/Assets/pino.ico --splashImage assets/logo/pino-icon-512.png --packTitle Pino --packAuthors "Pino" --outputDir Releases
 ls -la Releases

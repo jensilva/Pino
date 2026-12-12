@@ -13,6 +13,19 @@ internal sealed class ShellDesktopIcons : IDesktopIcons
 {
     private IFolderView2? _view;
     private IShellFolder? _folder;
+    private readonly DiagnosticLog? _log;
+    private string? _lastError;
+
+    public ShellDesktopIcons(DiagnosticLog? log = null) => _log = log;
+
+    /// <summary>Registra a falha (sem repetir a mesma mensagem a cada 2 s) e descarta a view.</summary>
+    private void Fail(string stage, Exception ex)
+    {
+        var msg = $"{stage}: {ex.GetType().Name} 0x{ex.HResult:X8} {ex.Message}";
+        if (msg != _lastError) _log?.Write("erro-com", msg);
+        _lastError = msg;
+        Reset();
+    }
 
     public IReadOnlyList<IconPosition> Read()
     {
@@ -29,7 +42,7 @@ internal sealed class ShellDesktopIcons : IDesktopIcons
         }
         catch (Exception ex) when (IsStale(ex))
         {
-            Reset();
+            Fail("ler", ex);
             return Array.Empty<IconPosition>();
         }
     }
@@ -52,11 +65,14 @@ internal sealed class ShellDesktopIcons : IDesktopIcons
                 }
             }, keep: p => pidls.Contains(p));
             if (pidls.Count > 0)
-                _view!.SelectAndPositionItems((uint)pidls.Count, pidls.ToArray(), points.ToArray(), ShellConst.SVSI_POSITIONITEM);
+            {
+                var hr = _view!.SelectAndPositionItems((uint)pidls.Count, pidls.ToArray(), points.ToArray(), ShellConst.SVSI_POSITIONITEM);
+                if (hr != 0) _log?.Write("erro-com", $"SelectAndPositionItems 0x{hr:X8}");
+            }
         }
         catch (Exception ex) when (IsStale(ex))
         {
-            Reset();
+            Fail("posicionar", ex);
         }
         finally
         {
@@ -72,7 +88,7 @@ internal sealed class ShellDesktopIcons : IDesktopIcons
         }
         catch (Exception ex) when (IsStale(ex))
         {
-            Reset();
+            Fail("auto-organizar", ex);
         }
     }
 
@@ -110,9 +126,15 @@ internal sealed class ShellDesktopIcons : IDesktopIcons
         var type = Type.GetTypeFromCLSID(ShellConst.CLSID_ShellWindows, throwOnError: true)!;
         var windows = (IShellWindows)Activator.CreateInstance(type)!;
         object loc = ShellConst.CSIDL_DESKTOP;
-        object root = Type.Missing;
-        if (windows.FindWindowSW(ref loc, ref root, ShellConst.SWC_DESKTOP, out _, ShellConst.SWFO_NEEDDISPATCH, out var disp) != 0 || disp is null)
+        object root = null!; // VT_EMPTY, como no exemplo oficial em C++
+        var found = windows.FindWindowSW(ref loc, ref root, ShellConst.SWC_DESKTOP, out _, ShellConst.SWFO_NEEDDISPATCH, out var disp);
+        if (found != 0 || disp is null)
+        {
+            var msg = $"FindWindowSW 0x{found:X8} (área de trabalho não encontrada)";
+            if (msg != _lastError) _log?.Write("erro-com", msg);
+            _lastError = msg;
             return false;
+        }
 
         var sid = ShellConst.SID_STopLevelBrowser;
         var iid = ShellConst.IID_IShellBrowser;
@@ -125,6 +147,8 @@ internal sealed class ShellDesktopIcons : IDesktopIcons
 
         _view = view;
         _folder = (IShellFolder)folderObj;
+        _lastError = null;
+        _log?.Write("com", "área de trabalho conectada");
         return true;
     }
 

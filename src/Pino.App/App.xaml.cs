@@ -35,15 +35,16 @@ public partial class App : Application
         {
             StartupRegistration.Ensure(AppPaths.ExePath, "--diagnostico");
             _events = new SystemEvents();
-            new DiagnosticRunner(new ShellDesktopIcons(), new Win32DisplayReader(),
-                new DiagnosticLog(AppPaths.DiagnosticLog), _events).Start();
+            var diag = new DiagnosticLog(AppPaths.DiagnosticLog);
+            new DiagnosticRunner(new ShellDesktopIcons(diag), new Win32DisplayReader(), diag, _events).Start();
             return;
         }
 
         try { StartupRegistration.Ensure(AppPaths.ExePath); } catch (Exception ex) { ErrorLog.Write(ex); }
         var store = new LayoutStore(AppPaths.Folder);
-        var log = store.LoadState().DiagnosticLog ? new DiagnosticLog(AppPaths.DiagnosticLog) : null;
-        var engine = new PinoEngine(new ShellDesktopIcons(), new Win32DisplayReader(), store, Guardian.Default(), log: log);
+        // Log leve sempre ligado (máx. 5 MB): é o que permite investigar um boot problemático.
+        var log = new DiagnosticLog(AppPaths.DiagnosticLog);
+        var engine = new PinoEngine(new ShellDesktopIcons(log), new Win32DisplayReader(), store, Guardian.Default(), log: log);
         var ui = new GlassButtonWindow();
         _controller = new PinoController(engine, ui, new SystemEvents(), () => { ui.AllowClose = true; Shutdown(); }, log);
         _controller.Start();

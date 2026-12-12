@@ -94,3 +94,11 @@ Sucesso: ligar o PC, acordar o monitor ou trocar de resolução e, em segundos, 
 - Intervalos exatos de debounce/checagem e número de tentativas.
 - Formato interno do JSON.
 - Nome do executável.
+
+## Revisão após o primeiro teste (2026-12-12)
+
+- **Visual trocado a pedido do Anderson:** o vidro "liquid glass" saiu (lembrava Windows Vista). Agora o botão é **outline**: pílula com borda arco-íris (vermelho → laranja → amarelo → verde → ciano → azul → magenta), fundo quase transparente, logo oficial v6 à esquerda e texto curto. O menu usa painel escuro com a mesma borda arco-íris. No hover, a borda ganha um brilho suave.
+- **Textos:** sem layout salvo o botão diz só **Travar** (era "Organize e trave").
+- **Feedback de erro:** se o Pino não conseguir ler os ícones ou gravar, o botão mostra "Não consegui ler os ícones" / "Não consegui gravar" em vez de não fazer nada.
+- **Log sempre ligado** (`%APPDATA%\Pino\diagnostico.log`, máx. 5 MB), com eventos de tela, mudanças de ícones, cliques e erros de COM. O modo `--diagnostico` continua existindo, mas não é mais necessário para investigar.
+- **Instalador** mostra o logo na tela de instalação.

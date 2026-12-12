@@ -23,7 +23,7 @@ internal sealed class PinoController : IDisposable
         _engine.StatusChanged += (status, savedAt) => _ui.Show(status, savedAt);
         _engine.Flash += _ui.Flash;
         _ui.HistoryProvider = _engine.History;
-        _ui.ToggleLockRequested += () => Safe(_engine.ToggleLock);
+        _ui.ToggleLockRequested += () => { log?.Write("clique", "travar/destravar"); Safe(_engine.ToggleLock); };
         _ui.RestoreNowRequested += () => Safe(_engine.RestoreNow);
         _ui.HistoryRequested += i => Safe(() => _engine.UseHistory(i));
         _ui.ExitRequested += exit;
@@ -39,6 +39,7 @@ internal sealed class PinoController : IDisposable
     public void Start()
     {
         _engine.Start();
+        _log?.Write("tela", DiagnosticLog.Describe(new Shell.Win32DisplayReader().Current()));
         _engine.Tick();
         _timer.Start();
     }

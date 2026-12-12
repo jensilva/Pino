@@ -13,6 +13,7 @@ public partial class GlassButtonWindow : Window
 {
     private const double EdgeRight = 16;
     private const double EdgeTop = 12;
+    private const double RestOpacity = 0.7;
     private static readonly Duration Spring = TimeSpan.FromMilliseconds(220);
 
     private readonly DispatcherTimer _flashTimer = new() { Interval = TimeSpan.FromSeconds(3) };
@@ -35,14 +36,21 @@ public partial class GlassButtonWindow : Window
         DesktopLevelWindow.Attach(this);
         Menu.Placement = PlacementMode.Custom;
         Menu.CustomPopupPlacementCallback = (popup, target, _) =>
-            new[] { new CustomPopupPlacement(new Point(target.Width - popup.Width + 18, target.Height + 2), PopupPrimaryAxis.Horizontal) };
+            new[] { new CustomPopupPlacement(new Point(target.Width - popup.Width + 14, target.Height + 4), PopupPrimaryAxis.Horizontal) };
         SizeChanged += (_, _) => PlaceTopRight();
         SystemParameters.StaticPropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(SystemParameters.WorkArea)) PlaceTopRight();
         };
-        _flashTimer.Tick += (_, _) => { _flashTimer.Stop(); _flashing = false; Render(); };
+        _flashTimer.Tick += (_, _) =>
+        {
+            _flashTimer.Stop();
+            _flashing = false;
+            Render();
+            if (!_hover) Animate(Glow, OpacityProperty, 0);
+        };
         Closing += (_, e) => e.Cancel = !AllowClose; // Alt+F4 não deixa o app sem botão
+        LogoHost.Content = PinoLogo.Create((Brush)FindResource("UiText"), 18);
         Render();
     }
 
@@ -58,11 +66,13 @@ public partial class GlassButtonWindow : Window
         UpdateCaption();
     }
 
-    /// <summary>Variante verde por 3 s ("Gravado", "Restaurado").</summary>
+    /// <summary>Mensagem curta por 3 s ("Gravado", "Restaurado", erros).</summary>
     public void Flash(string text)
     {
         _flashing = true;
-        SetVisual("IconCheck", text, green: true, chevron: false);
+        var ok = text is "Gravado" or "Restaurado";
+        SetVisual(ok ? "IconCheck" : "IconAlert", text, chevron: false);
+        Animate(Glow, OpacityProperty, 0.9);
         Animate(Pill, OpacityProperty, 1);
         _flashTimer.Stop();
         _flashTimer.Start();
@@ -70,28 +80,27 @@ public partial class GlassButtonWindow : Window
 
     private void Render()
     {
+        // Textos curtos: o logo já diz o que é; o estado vai no ícone + uma palavra.
         var (icon, text) = _status switch
         {
-            GuardianStatus.FirstRun => ("IconGrid", "Organize e trave"),
+            GuardianStatus.FirstRun => (null, "Travar"),
             GuardianStatus.Unlocked => ("IconUnlock", "Destravado"),
             GuardianStatus.Locked => ("IconLock", "Travado"),
             GuardianStatus.WaitingDisplay => ("IconAlert", "Resolução diferente"),
             GuardianStatus.GaveUp => ("IconAlert", "Não consegui restaurar"),
             _ => ("IconLock", "Travado"),
         };
-        SetVisual(icon, text, green: false, chevron: true);
-        Animate(Pill, OpacityProperty, _hover || Menu.IsOpen ? 1 : 0.55);
+        SetVisual(icon, text, chevron: true);
+        Animate(Pill, OpacityProperty, _hover || Menu.IsOpen ? 1 : RestOpacity);
     }
 
-    private void SetVisual(string iconKey, string text, bool green, bool chevron)
+    private void SetVisual(string? iconKey, string text, bool chevron)
     {
-        var brush = (Brush)FindResource(green ? "GlassTextGreen" : "GlassText");
-        IconHost.Content = GlassIcon.Create(iconKey, brush, 18, green ? 2.6 : 2.2);
-        ChevronHost.Content = chevron ? GlassIcon.Create("IconChevron", brush, 13) : null;
+        var brush = (Brush)FindResource("UiText");
+        IconHost.Content = iconKey is null ? null : GlassIcon.Create(iconKey, brush, 15);
+        IconHost.Visibility = iconKey is null ? Visibility.Collapsed : Visibility.Visible;
+        ChevronHost.Content = chevron ? GlassIcon.Create("IconChevron", brush, 12) : null;
         Label.Text = text;
-        Label.Foreground = brush;
-        Animate(GreenTint, OpacityProperty, green ? 1 : 0);
-        LabelGlow.Opacity = green ? 0.55 : 0;
     }
 
     private void UpdateCaption() =>
@@ -112,11 +121,12 @@ public partial class GlassButtonWindow : Window
     private void Pill_MouseEnter(object sender, MouseEventArgs e)
     {
         _hover = true;
-        Animate(PillScale, ScaleTransform.ScaleXProperty, 1.045, spring: true);
-        Animate(PillScale, ScaleTransform.ScaleYProperty, 1.045, spring: true);
+        Animate(PillScale, ScaleTransform.ScaleXProperty, 1.03, spring: true);
+        Animate(PillScale, ScaleTransform.ScaleYProperty, 1.03, spring: true);
         Animate(Pill, OpacityProperty, 1);
         Animate(Caption, OpacityProperty, Caption.Text.Length > 0 ? 1 : 0);
-        Fill.Background = (Brush)FindResource("GlassFillHover");
+        Animate(Glow, OpacityProperty, 0.9);
+        Outline.Background = (Brush)FindResource("OutlineFillHover");
     }
 
     private void Pill_MouseLeave(object sender, MouseEventArgs e)
@@ -124,9 +134,10 @@ public partial class GlassButtonWindow : Window
         _hover = false;
         Animate(PillScale, ScaleTransform.ScaleXProperty, 1, spring: true);
         Animate(PillScale, ScaleTransform.ScaleYProperty, 1, spring: true);
-        if (!Menu.IsOpen && !_flashing) Animate(Pill, OpacityProperty, 0.55);
+        if (!Menu.IsOpen && !_flashing) Animate(Pill, OpacityProperty, RestOpacity);
         Animate(Caption, OpacityProperty, 0);
-        Fill.Background = (Brush)FindResource("GlassFill");
+        if (!_flashing) Animate(Glow, OpacityProperty, 0);
+        Outline.Background = (Brush)FindResource("OutlineFill");
     }
 
     private void Pill_MouseDown(object sender, MouseButtonEventArgs e)
@@ -137,7 +148,7 @@ public partial class GlassButtonWindow : Window
 
     private void Pill_MouseUp(object sender, MouseButtonEventArgs e)
     {
-        var s = _hover ? 1.045 : 1;
+        var s = _hover ? 1.03 : 1;
         Animate(PillScale, ScaleTransform.ScaleXProperty, s, spring: true);
         Animate(PillScale, ScaleTransform.ScaleYProperty, s, spring: true);
         if (Menu.IsOpen) { Menu.IsOpen = false; return; }
@@ -148,7 +159,7 @@ public partial class GlassButtonWindow : Window
 
     private void Menu_Closed(object? sender, EventArgs e)
     {
-        if (!_hover && !_flashing) Animate(Pill, OpacityProperty, 0.55);
+        if (!_hover && !_flashing) Animate(Pill, OpacityProperty, RestOpacity);
     }
 
     private void BuildMenu()
