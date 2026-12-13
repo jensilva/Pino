@@ -63,6 +63,9 @@ public sealed class PinoEngine
         var decision = _guardian.Evaluate(_now(), _display.Current(), icons);
         if (decision is Guardian.Restore restore)
         {
+            // "Alinhar à grade" faz o Windows puxar os ícones de volta para a grade dele, que pode ter
+            // mudado de espaçamento desde que o layout foi salvo (vira briga). Solta a grade antes.
+            _icons.DisableAutoArrange();
             _icons.Apply(restore.Moves);
             _log?.Write("restaurou", string.Join(", ", restore.Moves.Select(m => $"{m.Id} -> ({m.X},{m.Y})")));
             Flash?.Invoke("Restaurado");

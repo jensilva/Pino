@@ -102,3 +102,9 @@ Sucesso: ligar o PC, acordar o monitor ou trocar de resolução e, em segundos, 
 - **Feedback de erro:** se o Pino não conseguir ler os ícones ou gravar, o botão mostra "Não consegui ler os ícones" / "Não consegui gravar" em vez de não fazer nada.
 - **Log sempre ligado** (`%APPDATA%\Pino\diagnostico.log`, máx. 5 MB), com eventos de tela, mudanças de ícones, cliques e erros de COM. O modo `--diagnostico` continua existindo, mas não é mais necessário para investigar.
 - **Instalador** mostra o logo na tela de instalação.
+
+## Incidente de 2026-12-13: briga com "Alinhar à grade"
+
+Log: o Pino restaurou os ícones exatamente nas posições salvas e, ~2 s depois, o Windows os moveu de novo (desvios de 10 a 110 px no eixo vertical). As posições salvas seguiam uma grade com linhas a cada 147 px; a grade do Windows naquele momento tinha linhas a cada 157 px (o espaçamento de ícones mudou, provavelmente pela troca de escala no boot). Com "Alinhar à grade" ligado, o Windows encaixa cada ícone restaurado na grade nova, o Pino vê a diferença e restaura de novo.
+
+Decisão: ao travar **e antes de cada restauração**, o Pino desliga "Organizar automaticamente" **e** "Alinhar ícones à grade" (`FWF_SNAPTOGRID`). Isso substitui a decisão anterior de deixar a grade como estava.

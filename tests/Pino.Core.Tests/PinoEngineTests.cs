@@ -191,4 +191,20 @@ public sealed class PinoEngineTests : IDisposable
         Assert.Equal(GuardianStatus.FirstRun, e.Status);
         Assert.Equal("Não consegui gravar", _flashes[^1]);
     }
+
+    [Fact]
+    public void Tick_Restore_FreesIconsFromGridBeforeMoving()
+    {
+        var e = NewEngine();
+        e.ToggleLock();
+        var before = _icons.AutoArrangeOff;
+        _icons.Icons[0] = Icon("a", 700, 700);
+
+        e.Tick();
+        Wait(2);
+        e.Tick();
+
+        Assert.Equal(before + 1, _icons.AutoArrangeOff);
+        Assert.Equal(Icon("a", 10, 10), _icons.Icons[0]);
+    }
 }

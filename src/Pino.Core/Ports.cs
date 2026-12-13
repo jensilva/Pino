@@ -6,6 +6,7 @@ public interface IDesktopIcons
     /// <summary>Lista vazia quando a área de trabalho não está disponível (ex.: Explorer reiniciando).</summary>
     IReadOnlyList<IconPosition> Read();
     void Apply(IReadOnlyList<IconMove> moves);
+    /// <summary>Desliga "Organizar automaticamente" e "Alinhar ícones à grade".</summary>
     void DisableAutoArrange();
 }
 

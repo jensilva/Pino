@@ -156,6 +156,7 @@ internal static class ShellConst
     public const uint SVGIO_ALLVIEW = 2;
     public const uint SVSI_POSITIONITEM = 0x80;
     public const uint FWF_AUTOARRANGE = 0x1;
+    public const uint FWF_SNAPTOGRID = 0x4;
     public const uint SHGDN_NORMAL = 0;
     public const uint SHGDN_FORPARSING = 0x8000;
 

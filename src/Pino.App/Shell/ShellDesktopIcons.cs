@@ -90,8 +90,12 @@ internal sealed class ShellDesktopIcons : IDesktopIcons
         try
         {
             if (!EnsureView()) return;
-            if (_viewObj is IFolderView2 v2) v2.SetCurrentFolderFlags(ShellConst.FWF_AUTOARRANGE, 0);
-            else _log?.Write("aviso", "IFolderView2 indisponível; 'organizar automaticamente' não foi desligado");
+            if (_viewObj is IFolderView2 v2)
+            {
+                var hr = v2.SetCurrentFolderFlags(ShellConst.FWF_AUTOARRANGE | ShellConst.FWF_SNAPTOGRID, 0);
+                if (hr != 0) _log?.Write("erro-com", $"SetCurrentFolderFlags 0x{hr:X8}");
+            }
+            else _log?.Write("aviso", "IFolderView2 indisponível; organizar/alinhar à grade não foram desligados");
         }
         catch (Exception ex) when (IsStale(ex))
         {

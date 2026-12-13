@@ -52,7 +52,7 @@ Passe o mouse sobre o botão para ver quando a organização foi salva. Em repou
 
 - **Ícones novos ficam livres.** Um arquivo que acabou de chegar na área de trabalho fica onde o Windows o colocou. Quando você o arrumar e travar de novo, ele passa a ser protegido.
 - **Ícone apagado ou renomeado** simplesmente deixa de ser protegido; os outros não se mexem.
-- **Organizar ícones automaticamente** é desligado ao travar, para o Windows não brigar com o Pino.
+- **Organizar ícones automaticamente** e **Alinhar ícones à grade** são desligados ao travar e antes de cada restauração. Com a grade ligada, o Windows puxa os ícones de volta para a grade dele (que muda de tamanho quando a escala da tela muda) e fica brigando com o Pino.
 - **Dois monitores** são suportados: ícones que o Windows jogar no monitor secundário voltam para o principal.
 - **Jogos que trocam a resolução** não atrapalham: o Pino espera e arruma ao sair do jogo.
 - **Wallpaper Engine** funciona normalmente.
