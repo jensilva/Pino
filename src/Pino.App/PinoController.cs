@@ -13,6 +13,7 @@ internal sealed class PinoController : IDisposable
     private readonly SystemEvents _events;
     private DiagnosticLog? _log;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(2) };
+    private bool _ticking;
 
     public PinoController(PinoEngine engine, GlassButtonWindow ui, SystemEvents events, Action exit, DiagnosticLog? log)
     {
@@ -30,18 +31,38 @@ internal sealed class PinoController : IDisposable
         _events.Changed += kind =>
         {
             log?.Write("evento", kind);
-            Safe(_engine.Tick);
+            Safe(_ui.Reposition);
+            Tick();
         };
-        _timer.Tick += (_, _) => Safe(_engine.Tick);
+        _timer.Tick += (_, _) =>
+        {
+            // Resolução/escala mudou sem avisar (monitor reiniciado): o botão volta pro canto sozinho.
+            Safe(_ui.Reposition);
+            Tick();
+        };
         _log = log;
     }
 
     public void Start()
     {
         _engine.Start();
-        _log?.Write("tela", DiagnosticLog.Describe(new Shell.Win32DisplayReader().Current()));
         _engine.Tick();
         _timer.Start();
+    }
+
+    /// <summary>Mostra o botão de novo (o atalho foi aberto com o Pino já rodando).</summary>
+    public void Summon() => Safe(_ui.Summon);
+
+    /// <summary>
+    /// Uma chamada ao Explorer pode processar mensagens enquanto espera; sem esta trava, um evento no meio
+    /// disparava outro Tick, que descartava a conexão usada pelo primeiro (NullReferenceException no log).
+    /// </summary>
+    private void Tick()
+    {
+        if (_ticking) return;
+        _ticking = true;
+        try { Safe(_engine.Tick); }
+        finally { _ticking = false; }
     }
 
     /// <summary>App em segundo plano: uma falha vira linha de log, nunca um fechamento silencioso.</summary>

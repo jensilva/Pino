@@ -16,6 +16,7 @@ public sealed class PinoEngine
     private DateTimeOffset? _lastSavedAt;
     private IReadOnlyList<IconPosition>? _lastIcons;
     private int _emptyReads;
+    private string? _lastDisplayText;
 
     public event Action<GuardianStatus, DateTimeOffset?>? StatusChanged;
     public event Action<string>? Flash;
@@ -45,6 +46,15 @@ public sealed class PinoEngine
     /// <summary>Chamado pelo timer (2 s) e por eventos do sistema.</summary>
     public void Tick()
     {
+        var display = _display.Current();
+        if (_log is not null)
+        {
+            // Cada configuração de tela nova vai pro log: é o que explica um boot problemático.
+            var text = DiagnosticLog.Describe(display);
+            if (text != _lastDisplayText) _log.Write("tela", text);
+            _lastDisplayText = text;
+        }
+
         var icons = _icons.Read();
         if (icons.Count == 0)
         {
@@ -60,7 +70,7 @@ public sealed class PinoEngine
         }
         _lastIcons = icons;
 
-        var decision = _guardian.Evaluate(_now(), _display.Current(), icons);
+        var decision = _guardian.Evaluate(_now(), display, icons);
         if (decision is Guardian.Restore restore)
         {
             // "Alinhar à grade" faz o Windows puxar os ícones de volta para a grade dele, que pode ter

@@ -30,15 +30,22 @@ internal sealed class SystemEvents : IDisposable
 
     private IntPtr Hook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg == WM_DISPLAYCHANGE) Changed?.Invoke("display");
-        else if (msg == WM_DPICHANGED) Changed?.Invoke("dpi");
+        if (msg == WM_DISPLAYCHANGE) Raise("display");
+        else if (msg == WM_DPICHANGED) Raise("dpi");
         else if (msg == WM_SETTINGCHANGE)
-            Changed?.Invoke(wParam.ToInt32() == SPI_SETDESKWALLPAPER ? "wallpaper" : "settings");
+            Raise(wParam.ToInt32() == SPI_SETDESKWALLPAPER ? "wallpaper" : "settings");
         else if (msg == WM_POWERBROADCAST && (wParam.ToInt32() is PBT_APMRESUMEAUTOMATIC or PBT_APMRESUMESUSPEND))
-            Changed?.Invoke("resume");
-        else if (_taskbarCreated != 0 && msg == _taskbarCreated) Changed?.Invoke("explorer");
+            Raise("resume");
+        else if (_taskbarCreated != 0 && msg == _taskbarCreated) Raise("explorer");
         return IntPtr.Zero;
     }
+
+    /// <summary>
+    /// Estas mensagens chegam por SendMessage: chamar o Explorer (COM) aqui dentro dá
+    /// RPC_E_CANTCALLOUT_ININPUTSYNCCALL. Avisa depois que a mensagem foi respondida.
+    /// </summary>
+    private void Raise(string kind) =>
+        _source.Dispatcher.BeginInvoke(() => Changed?.Invoke(kind));
 
     public void Dispose() => _source.Dispose();
 

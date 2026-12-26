@@ -106,6 +106,23 @@ public sealed class PinoEngineTests : IDisposable
     }
 
     [Fact]
+    public void Tick_LogsDisplayWhenItChanges_EvenWithoutIcons()
+    {
+        var logPath = Path.Combine(_dir, "diag.log");
+        var e = new PinoEngine(_icons, _display, new LayoutStore(_dir), Guardian.Default(), () => _now, new DiagnosticLog(logPath));
+        e.Start();
+        e.Tick();
+        e.Tick();
+        _display.Config = Provisional;
+        _icons.Icons.Clear(); // Explorer ainda se recompondo: a tela nova precisa ir pro log mesmo assim
+        e.Tick();
+
+        var lines = File.ReadAllLines(logPath).Where(l => l.Contains("| tela |")).ToList();
+        Assert.Equal(2, lines.Count);
+        Assert.Contains("1920x1080", lines[1]);
+    }
+
+    [Fact]
     public void Tick_Locked_MovedIcon_AppliesAndFlashesRestaurado()
     {
         var e = NewEngine();

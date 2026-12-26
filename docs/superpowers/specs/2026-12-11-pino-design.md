@@ -108,3 +108,12 @@ Sucesso: ligar o PC, acordar o monitor ou trocar de resolução e, em segundos, 
 Log: o Pino restaurou os ícones exatamente nas posições salvas e, ~2 s depois, o Windows os moveu de novo (desvios de 10 a 110 px no eixo vertical). As posições salvas seguiam uma grade com linhas a cada 147 px; a grade do Windows naquele momento tinha linhas a cada 157 px (o espaçamento de ícones mudou, provavelmente pela troca de escala no boot). Com "Alinhar à grade" ligado, o Windows encaixa cada ícone restaurado na grade nova, o Pino vê a diferença e restaura de novo.
 
 Decisão: ao travar **e antes de cada restauração**, o Pino desliga "Organizar automaticamente" **e** "Alinhar ícones à grade" (`FWF_SNAPTOGRID`). Isso substitui a decisão anterior de deixar a grade como estava.
+
+## Incidente de 2026-12-26: botão sumiu depois de reiniciar o monitor
+
+- Boot com o G7 em 640x480 a 100% como principal; depois de reiniciado, ele voltou em 3840x2160 a 150%.
+- O botão era posicionado por `SystemParameters.WorkArea`, que o WPF converte com o DPI de quando o processo abriu (100%). Com o monitor a 150%, a conta jogava o botão para fora da tela. O atalho não ajudava: a segunda instância só saía.
+- Correção (1.0.5): posição calculada em pixels reais (Win32: monitor principal, `rcWork`, `GetDpiForWindow`) a cada evento de tela e a cada 2 s; abrir o atalho com o Pino rodando traz o botão de volta ("Estou aqui").
+- `WM_SETTINGCHANGE` chega por SendMessage e chamar o Explorer dentro dele dava `RPC_E_CANTCALLOUT_ININPUTSYNCCALL`; os eventos agora são tratados depois (BeginInvoke), e um Tick não roda dentro de outro.
+- O log passa a registrar a linha `tela` sempre que a configuração de monitores muda.
+- Visual: contorno em degradê branco e cinza no lugar do arco-íris.

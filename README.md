@@ -14,7 +14,7 @@
 
 ---
 
-Alguns monitores (como o Samsung Odyssey G7) aparecem atrasados ou numa resolução provisória quando o PC liga, e o Windows aproveita para espalhar os ícones da área de trabalho. O **Pino** guarda a organização que você escolheu e devolve cada ícone ao lugar, sozinho e em segundos. Sem janelas, sem ícone na bandeja: só um botãozinho com borda arco-íris no canto superior direito.
+Alguns monitores (como o Samsung Odyssey G7) aparecem atrasados ou numa resolução provisória quando o PC liga, e o Windows aproveita para espalhar os ícones da área de trabalho. O **Pino** guarda a organização que você escolheu e devolve cada ícone ao lugar, sozinho e em segundos. Sem janelas, sem ícone na bandeja: só um botãozinho discreto, de contorno branco e cinza, no canto superior direito.
 
 ## Como usar
 
@@ -56,6 +56,7 @@ Passe o mouse sobre o botão para ver quando a organização foi salva. Em repou
 - **Dois monitores** são suportados: ícones que o Windows jogar no monitor secundário voltam para o principal.
 - **Jogos que trocam a resolução** não atrapalham: o Pino espera e arruma ao sair do jogo.
 - **Wallpaper Engine** funciona normalmente.
+- **Sumiu o botão?** Abra o atalho do Pino de novo: o app que já está rodando traz o botão de volta para o canto e mostra "Estou aqui".
 
 ## Algo deu errado?
 
@@ -82,7 +83,7 @@ tools/pack.sh 1.0.0         # gera Releases/Pino-win-Setup.exe com Velopack (dot
 | Pasta | Conteúdo |
 | --- | --- |
 | `src/Pino.Core` | Modelos, persistência, cálculo de movimentos e a máquina de estados (`Guardian`, `PinoEngine`). Sem dependência de Windows. |
-| `src/Pino.App` | Acesso aos ícones pelo COM do Explorer (`IFolderView2`), eventos do Windows e o botão outline arco-íris. |
+| `src/Pino.App` | Acesso aos ícones pelo COM do Explorer (`IFolderView2`), eventos do Windows e o botão outline. |
 | `tests/` | Testes xUnit do Core. |
 | `docs/superpowers/` | Design e plano de implementação. |
 

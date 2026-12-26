@@ -27,6 +27,7 @@ public partial class App : Application
 
         if (!SingleInstance.TryAcquire(@"Local\Pino"))
         {
+            SingleInstance.SummonFirst(@"Local\Pino");
             Shutdown();
             return;
         }
@@ -48,6 +49,8 @@ public partial class App : Application
         var ui = new GlassButtonWindow();
         _controller = new PinoController(engine, ui, new SystemEvents(), () => { ui.AllowClose = true; Shutdown(); }, log);
         _controller.Start();
+        var controller = _controller;
+        SingleInstance.ListenForSummon(@"Local\Pino", () => Dispatcher.BeginInvoke(controller.Summon));
     }
 
     protected override void OnExit(ExitEventArgs e)

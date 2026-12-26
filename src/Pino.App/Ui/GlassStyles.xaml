@@ -1,18 +1,16 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Botão outline com borda arco-íris (pedido do Anderson, substitui o vidro). -->
+    <!-- Botão outline (pedido do Anderson, substitui o vidro). -->
     <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
     <SolidColorBrush x:Key="UiText" Color="#F2FFFFFF" />
     <SolidColorBrush x:Key="UiTextDim" Color="#B3FFFFFF" />
 
-    <LinearGradientBrush x:Key="Rainbow" StartPoint="0,0.5" EndPoint="1,0.5">
-        <GradientStop Color="#FFFF3B5C" Offset="0.00" />
-        <GradientStop Color="#FFFF8A3D" Offset="0.17" />
-        <GradientStop Color="#FFFFD43B" Offset="0.33" />
-        <GradientStop Color="#FF4ADE80" Offset="0.50" />
-        <GradientStop Color="#FF38BDF8" Offset="0.67" />
-        <GradientStop Color="#FF6366F1" Offset="0.83" />
-        <GradientStop Color="#FFD946EF" Offset="1.00" />
+    <!-- Contorno em degradê branco e cinza (pedido do Anderson em 26/12, substitui o arco-íris). -->
+    <LinearGradientBrush x:Key="OutlineBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FFFFFFFF" Offset="0.00" />
+        <GradientStop Color="#FFB4B8BF" Offset="0.45" />
+        <GradientStop Color="#FFF2F3F5" Offset="0.70" />
+        <GradientStop Color="#FF7D828A" Offset="1.00" />
     </LinearGradientBrush>
 
     <!-- Fundo quase transparente: precisa existir para receber o clique. -->

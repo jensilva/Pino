@@ -15,14 +15,14 @@
                 <ScaleTransform x:Name="PillScale" ScaleX="1" ScaleY="1" />
             </Grid.RenderTransform>
 
-            <!-- Brilho arco-íris suave por trás da borda (acende no hover). -->
-            <Border x:Name="Glow" CornerRadius="18" BorderThickness="2" BorderBrush="{StaticResource Rainbow}" Opacity="0">
+            <!-- Brilho suave por trás da borda (acende no hover). -->
+            <Border x:Name="Glow" CornerRadius="18" BorderThickness="2" BorderBrush="{StaticResource OutlineBrush}" Opacity="0">
                 <Border.Effect>
                     <BlurEffect Radius="8" />
                 </Border.Effect>
             </Border>
             <Border x:Name="Outline" CornerRadius="18" BorderThickness="1.6"
-                    BorderBrush="{StaticResource Rainbow}" Background="{StaticResource OutlineFill}" />
+                    BorderBrush="{StaticResource OutlineBrush}" Background="{StaticResource OutlineFill}" />
 
             <StackPanel Orientation="Horizontal" Margin="12,0,13,0" VerticalAlignment="Center">
                 <ContentControl x:Name="LogoHost" VerticalAlignment="Center" Margin="0,0,7,0" />

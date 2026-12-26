@@ -1,7 +1,9 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
@@ -37,10 +39,11 @@ public partial class GlassButtonWindow : Window
         Menu.Placement = PlacementMode.Custom;
         Menu.CustomPopupPlacementCallback = (popup, target, _) =>
             new[] { new CustomPopupPlacement(new Point(target.Width - popup.Width + 14, target.Height + 4), PopupPrimaryAxis.Horizontal) };
-        SizeChanged += (_, _) => PlaceTopRight();
+        SizeChanged += (_, _) => Reposition();
+        SourceInitialized += (_, _) => Reposition();
         SystemParameters.StaticPropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(SystemParameters.WorkArea)) PlaceTopRight();
+            if (e.PropertyName == nameof(SystemParameters.WorkArea)) Reposition();
         };
         _flashTimer.Tick += (_, _) =>
         {
@@ -70,7 +73,7 @@ public partial class GlassButtonWindow : Window
     public void Flash(string text)
     {
         _flashing = true;
-        var ok = text is "Gravado" or "Restaurado";
+        var ok = text is "Gravado" or "Restaurado" or "Estou aqui";
         SetVisual(ok ? "IconCheck" : "IconAlert", text, chevron: false);
         Animate(Glow, OpacityProperty, 0.9);
         Animate(Pill, OpacityProperty, 1);
@@ -108,13 +111,49 @@ public partial class GlassButtonWindow : Window
             ? "Salvo às " + at.ToLocalTime().ToString("HH:mm 'de' dd/MM", CultureInfo.InvariantCulture)
             : string.Empty;
 
-    private void PlaceTopRight()
+    /// <summary>
+    /// Põe o botão no canto superior direito do monitor principal, em pixels reais (Win32).
+    /// Não usa SystemParameters.WorkArea: o WPF converte essa área com o DPI de quando o app abriu,
+    /// e se o boot começou em 640x480 a 100% e o G7 voltou depois a 150%, o botão ia parar fora da tela.
+    /// </summary>
+    public void Reposition()
     {
-        var wa = SystemParameters.WorkArea; // monitor principal, em DIPs
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero) return;
+        var monitor = MonitorFromPoint(new POINT(), MONITOR_DEFAULTTOPRIMARY);
+        var info = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+        if (!GetMonitorInfo(monitor, ref info) || !GetWindowRect(hwnd, out var now)) return;
+
+        var scale = GetDpiForWindow(hwnd) / 96.0;
+        if (scale <= 0) scale = 1;
         var margin = ((FrameworkElement)base.Content).Margin;
-        Left = wa.Right - ActualWidth + margin.Right - EdgeRight;
-        Top = wa.Top - margin.Top + EdgeTop;
+        var x = info.rcWork.Right - (now.Right - now.Left) + (int)Math.Round((margin.Right - EdgeRight) * scale);
+        var y = info.rcWork.Top + (int)Math.Round((EdgeTop - margin.Top) * scale);
+        if (x == now.Left && y == now.Top) return;
+        SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
+
+    /// <summary>Clique no atalho com o Pino já aberto: garante que o botão está visível e acena.</summary>
+    public void Summon()
+    {
+        if (!IsVisible) Show();
+        Reposition();
+        Flash("Estou aqui");
+    }
+
+    private const uint MONITOR_DEFAULTTOPRIMARY = 1;
+    private const uint SWP_NOSIZE = 0x0001, SWP_NOZORDER = 0x0004, SWP_NOACTIVATE = 0x0010;
+
+    [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }
+    [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MONITORINFO { public int cbSize; public RECT rcMonitor, rcWork; public uint dwFlags; }
+
+    [DllImport("user32.dll")] private static extern IntPtr MonitorFromPoint(POINT pt, uint flags);
+    [DllImport("user32.dll")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFO info);
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
+    [DllImport("user32.dll")] private static extern uint GetDpiForWindow(IntPtr hwnd);
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
 
     // ---- interação ----
 

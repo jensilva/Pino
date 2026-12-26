@@ -28,7 +28,7 @@ internal sealed class GlassMenu : Border
         {
             CornerRadius = new CornerRadius(14),
             Background = R("MenuFill"),
-            BorderBrush = R("Rainbow"),
+            BorderBrush = R("OutlineBrush"),
             BorderThickness = new Thickness(1.4),
             Effect = new DropShadowEffect { BlurRadius = 24, ShadowDepth = 8, Direction = 270, Opacity = 0.45 },
         });
